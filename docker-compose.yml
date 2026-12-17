@@ -1,0 +1,65 @@
+services:
+  namenode:
+    image: apache/hive:4.0.0
+    container_name: csc103-namenode
+    hostname: namenode
+    user: "0:0"
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        mkdir -p /tmp/hdfs/namenode
+        if [ ! -d /tmp/hdfs/namenode/current ]; then
+          /opt/hadoop/bin/hdfs namenode -format -force -nonInteractive
+        fi
+        /opt/hadoop/bin/hdfs namenode
+    ports:
+      - "9870:9870"
+      - "9000:9000"
+    volumes:
+      - ./hadoop-conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hadoop-conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - hdfs_namenode:/tmp/hdfs/namenode
+
+  datanode:
+    image: apache/hive:4.0.0
+    container_name: csc103-datanode
+    hostname: datanode
+    user: "0:0"
+    depends_on:
+      - namenode
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        mkdir -p /tmp/hdfs/datanode
+        sleep 4
+        /opt/hadoop/bin/hdfs datanode
+    ports:
+      - "9864:9864"
+    volumes:
+      - ./hadoop-conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hadoop-conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - hdfs_datanode:/tmp/hdfs/datanode
+
+  hiveserver2:
+    image: apache/hive:4.0.0
+    container_name: csc103-hive
+    hostname: hiveserver2
+    depends_on:
+      - namenode
+      - datanode
+    environment:
+      SERVICE_NAME: hiveserver2
+      HIVE_OPTS: "--hiveconf hive.metastore.warehouse.dir=/user/hive/warehouse --hiveconf hive.exec.scratchdir=/tmp/hive"
+    ports:
+      - "10000:10000"
+      - "10002:10002"
+    volumes:
+      - ./hadoop-conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hadoop-conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ./data:/workspace/data:ro
+      - ./hive:/workspace/hive:ro
+      - ./outputs:/workspace/outputs
+
+volumes:
+  hdfs_namenode:
+  hdfs_datanode:

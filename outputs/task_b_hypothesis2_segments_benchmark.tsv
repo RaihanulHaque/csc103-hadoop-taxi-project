@@ -1,0 +1,19 @@
+s.day_type	s.passenger_segment	s.distance_tier	s.trip_count	s.avg_tip_usd	s.avg_tip_pct	tip_pct_vs_baseline	s.avg_total_usd	total_vs_daytype_avg	value_rank_in_daytype
+Weekday	Pair (2)	Long (10+ mi)	3756	3.05	9.05	0.02	37.38	13.5	1
+Weekday	Group (4)	Long (10+ mi)	1184	3.1	9.22	0.19	37.33	13.45	2
+Weekday	Solo (1)	Long (10+ mi)	19383	3.07	9.11	0.08	37.32	13.44	3
+Weekday	Pair (2)	Medium (5-10 mi)	3602	1.95	9.12	0.09	23.71	-0.17	4
+Weekday	Solo (1)	Medium (5-10 mi)	19260	1.92	9.02	-0.01	23.67	-0.21	5
+Weekday	Group (4)	Medium (5-10 mi)	1163	1.9	8.87	-0.16	23.58	-0.3	6
+Weekday	Solo (1)	Short (<5 mi)	17253	0.84	8.98	-0.05	10.7	-13.18	7
+Weekday	Group (4)	Short (<5 mi)	1069	0.84	8.92	-0.11	10.63	-13.25	8
+Weekday	Pair (2)	Short (<5 mi)	3288	0.84	9.02	-0.01	10.6	-13.28	9
+Weekend	Solo (1)	Long (10+ mi)	8275	3.04	8.99	-0.04	37.31	13.44	1
+Weekend	Group (4)	Long (10+ mi)	507	3.13	9.29	0.26	37.29	13.42	2
+Weekend	Pair (2)	Long (10+ mi)	1551	3.03	9.0	-0.03	37.29	13.42	2
+Weekend	Group (4)	Medium (5-10 mi)	521	1.98	9.15	0.12	23.88	0.01	3
+Weekend	Solo (1)	Medium (5-10 mi)	8365	1.9	8.95	-0.08	23.64	-0.23	4
+Weekend	Pair (2)	Medium (5-10 mi)	1656	1.83	8.68	-0.35	23.55	-0.32	5
+Weekend	Pair (2)	Short (<5 mi)	1438	0.85	9.0	-0.03	10.79	-13.08	6
+Weekend	Solo (1)	Short (<5 mi)	7594	0.85	9.09	0.06	10.69	-13.18	7
+Weekend	Group (4)	Short (<5 mi)	485	0.83	9.18	0.15	10.39	-13.48	8

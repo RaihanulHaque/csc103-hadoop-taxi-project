@@ -1,0 +1,16 @@
+weather_severity	driver_shift	total_trips	high_value_trip_pct	avg_base_fare	avg_surge_adj_total	pct_of_severity_trips	revenue_rank_in_weather
+Dry	Evening Rush	15219	40.73	21.69	28.13	21.04	1
+Dry	Morning Rush	14571	41.63	21.86	28.04	20.15	2
+Dry	Late Night	9147	40.64	21.77	26.43	12.65	3
+Dry	Overnight	18286	41.94	22.05	25.29	25.28	4
+Dry	Midday	15103	41.87	21.98	24.46	20.88	5
+Moderate Wet	Evening Rush	2379	39.47	21.59	32.61	20.53	1
+Moderate Wet	Morning Rush	2119	43.75	22.15	31.15	18.29	2
+Moderate Wet	Late Night	795	45.28	22.73	30.47	6.86	3
+Moderate Wet	Overnight	2252	40.72	21.77	29.81	19.44	4
+Moderate Wet	Midday	4042	40.90	21.81	29.17	34.88	5
+Severe Winter	Evening Rush	2916	41.77	21.87	38.57	17.74	1
+Severe Winter	Morning Rush	4512	40.56	21.69	37.57	27.45	2
+Severe Winter	Late Night	2381	41.71	21.95	36.66	14.49	3
+Severe Winter	Overnight	4902	41.00	21.93	35.0	29.82	4
+Severe Winter	Midday	1726	40.21	21.66	33.91	10.50	5

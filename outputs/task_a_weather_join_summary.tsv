@@ -1,0 +1,6 @@
+weather_condition	matched_trips	avg_temp_f	avg_surge_idx	avg_base_total
+Clear	44509	34.2	1.09	24.34
+Cloudy	27817	33.3	1.08	24.4
+Rain	11587	41.3	1.25	24.35
+Snow	9946	31.0	1.48	24.48
+Freezing Rain	6491	26.9	1.54	24.07
