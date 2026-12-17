@@ -1,91 +1,102 @@
-# CSC 103 Final Project: Big Data Analysis Pipeline with Hadoop & Hive
+# CSC 103 Final Project: Big Data & Exploratory Data Analysis Pipeline (Hadoop, Hive & Python)
 
-## 1. Environment & Architecture (macOS via Docker)
-Because this machine runs **macOS (Apple Silicon ARM64)** rather than Windows, the Hadoop Distributed File System (HDFS) and Apache Hive processing engine are deployed locally using native ARM64 Docker containers (`apache/hive:4.0.0`) defined in `docker-compose.yml`:
-- **HDFS NameNode** (`csc103-namenode`): `hdfs://namenode:9000`, Web UI at `http://localhost:9870`
-- **HDFS DataNode** (`csc103-datanode`): Web UI at `http://localhost:9864`
-- **Apache HiveServer2** (`csc103-hive`): JDBC at `jdbc:hive2://localhost:10000`, Web UI at `http://localhost:10002`
-- **Python Environment**: Conda environment `ML` (`pandas`, `numpy`, `openpyxl`)
+This repository contains the complete end-to-end implementation of **both components** of the CSC 103 Final Project on the 101,000-row simulated NYC Taxi dataset (`data/nyc_taxi_sample.csv`):
+
+1. **Part A — Big Data Analysis Pipeline with Apache Hadoop (HDFS), Apache Hive & Excel**
+2. **Part B — Exploratory Data Analysis (EDA) Pipeline with Python (Pandas, NumPy, SciPy, Matplotlib & Seaborn)**
 
 ---
 
-## 2. Guided Baseline Pipeline Results (Part 1)
+## Repository Structure
 
-### Step 1 — HDFS Data Ingestion
-```bash
-hdfs dfs -mkdir -p /user/student/taxi_project/raw_data
-hdfs dfs -put /workspace/data/nyc_taxi_sample.csv /user/student/taxi_project/raw_data/
-hdfs dfs -ls /user/student/taxi_project/raw_data/
+```text
+csc103_hadoop_taxi_project/
+├── data/
+│   ├── nyc_taxi_sample.csv                # 101,000-row primary dataset (seed=42)
+│   └── nyc_hourly_weather_shifts.csv      # 759-row Task A supplementary dataset (>= 500 required)
+├── docker-compose.yml                     # Native ARM64 Hadoop HDFS + Apache Hive 4.0.0 stack
+├── hadoop-conf/                           # core-site.xml & hdfs-site.xml
+├── hive/
+│   ├── 01_baseline_setup.hql              # External ny_taxi_raw & cleaned ny_taxi_clean tables
+│   ├── 02_guided_queries.hql              # Guided Queries 1-3
+│   ├── 03_extension_task_a.hql            # Task A external table & multi-table INNER JOIN
+│   ├── 04_extension_task_b.hql            # Task B combined compound hypothesis queries
+│   ├── 04a_hypothesis1.hql                # Task B Hypothesis 1 (CTE + Nested CASE + Window RANK/SUM)
+│   └── 04b_hypothesis2.hql                # Task B Hypothesis 2 (Benchmark Subquery + DENSE_RANK/AVG)
+├── notebooks/
+│   └── csc103_eda_pipeline.ipynb          # Executed Jupyter Notebook (Milestones 1-4 + Extensions)
+├── scripts/
+│   ├── generate_taxi_data.py              # Primary 101k-row dataset generator
+│   ├── generate_weather_shifts.py         # Task A 759-row weather & driver shifts generator
+│   ├── build_excel_dashboard.py           # Excel workbook + embedded charts generator
+│   ├── run_eda_pipeline.py                # Standalone Python EDA pipeline (Milestones 1-4 + Extensions)
+│   └── build_notebook.py                  # Programmatic notebook builder & executor
+└── outputs/
+    ├── csc103_taxi_analysis.xlsx          # 7-sheet Excel workbook with embedded Bar & Line charts
+    ├── taxi_results.txt                   # Exported hourly pickup counts
+    ├── *.tsv                              # Clean TSV exports for all Hive queries
+    ├── python_eda_summary.json            # Statistical summary from Python EDA
+    └── charts/                            # 5 high-DPI Matplotlib & Seaborn PNG charts
 ```
-- Uploaded `nyc_taxi_sample.csv` (**6,569,186 bytes**, **101,000 rows**, covering `2026-01-01 00:00:00` to `2026-02-01 13:29:00`).
-
-### Steps 2 & 3 — Table Definition & Data Cleaning (`hive/01_baseline_setup.hql`)
-- `ny_taxi_raw`: **101,000** rows (external table over HDFS, skipping header row).
-- `ny_taxi_clean`: **100,350** rows after casting `pickup_datetime` to `TIMESTAMP` and filtering out **650** anomalous records (`500` null `passenger_count`, `100` zero `trip_distance`, `50` negative `total_amount`).
-
-### Step 4 — Guided Analytical Queries (`hive/02_guided_queries.hql`)
-- **Query 1 (Passenger Trends):**
-  | passenger_count | total_trips | avg_tip ($) |
-  |---:|---:|---:|
-  | 1 | 80,130 | 1.98 |
-  | 2 | 15,291 | 1.98 |
-  | 4 | 4,929 | 1.99 |
-- **Query 2 (Peak Hours):** Hourly pickup volumes are tightly distributed between **4,104** and **4,267** pickups/hour, peaking at **Hour 0 (4,267)**, **Hour 12 (4,260)**, and **Hour 6 (4,258)**.
-- **Query 3 (High-Value Routes):** All 24 hours exceed the \$20.00 threshold, with the highest average fares at **Hour 4 (\$22.23)**, **Hour 11 (\$22.23)**, and **Hour 0 (\$22.18)**.
-
-### Step 5 — Output Extraction & Excel Visualization
-- Exported hourly pickup counts to `outputs/taxi_results.txt` (and all other queries to `outputs/*.tsv`).
-- Generated `outputs/csc103_taxi_analysis.xlsx` containing formatted tables and embedded Bar/Line charts for every guided and extension query.
 
 ---
 
-## 3. Independent Student Work Extension (Part 2)
+## Part A: Big Data Analysis Pipeline with Hadoop & Hive
 
-### Task A — Supplementary Dataset Integration & Multi-Table JOIN (`hive/03_extension_task_a.hql`)
-- **Dataset:** `data/nyc_hourly_weather_shifts.csv` (**759 hourly records**, exceeding the 500-record minimum) generated by `scripts/generate_weather_shifts.py`.
-- **Schema:** `date_hour`, `weather_date`, `hour_of_day`, `day_of_week`, `is_weekend`, `driver_shift` (`Overnight`, `Morning Rush`, `Midday`, `Evening Rush`, `Late Night`), `weather_condition` (`Clear`, `Cloudy`, `Rain`, `Snow`, `Freezing Rain`), `temp_fahrenheit`, `precipitation_in`, `surge_zone_index`.
-- **HDFS Location:** `/user/student/taxi_project/weather_data/nyc_hourly_weather_shifts.csv` exposed as external Hive table `nyc_weather_shifts`.
-- **Explicit Multi-Table JOIN:** `ny_taxi_clean INNER JOIN nyc_weather_shifts ON DATE_FORMAT(t.pickup_time, 'yyyy-MM-dd HH') = w.date_hour` achieved **100% match rate (100,350 / 100,350 trips)**:
+### Environment (macOS via Docker)
+- **HDFS NameNode** (`csc103-namenode`): `hdfs://namenode:9000` (Web UI: `http://localhost:9870`)
+- **HDFS DataNode** (`csc103-datanode`): Web UI `http://localhost:9864`
+- **Apache HiveServer2** (`csc103-hive`): `jdbc:hive2://localhost:10000` (Web UI: `http://localhost:10002`)
 
-  | weather_condition | matched_trips | avg_temp_f | avg_surge_idx | avg_base_total ($) |
-  |---|---:|---:|---:|---:|
-  | Clear | 44,509 | 34.2 | 1.09 | 24.34 |
-  | Cloudy | 27,817 | 33.3 | 1.08 | 24.40 |
-  | Rain | 11,587 | 41.3 | 1.25 | 24.35 |
-  | Snow | 9,946 | 31.0 | 1.48 | 24.48 |
-  | Freezing Rain | 6,491 | 26.9 | 1.54 | 24.07 |
+### Guided Baseline Pipeline (Steps 1–5)
+- **HDFS Ingestion:** Uploaded `nyc_taxi_sample.csv` (101,000 rows) to `/user/student/taxi_project/raw_data/`.
+- **Data Cleaning (`ny_taxi_raw` → `ny_taxi_clean`):** `101,000` raw rows → **`100,350` clean rows** (650 anomalies removed: 500 null `passenger_count`, 100 zero `trip_distance`, 50 negative `total_amount`).
+- **Guided Queries 1–3:**
+  - **Q1 (Passenger Trends):** Solo = 80,130 trips (\$1.98 avg tip); Pair = 15,291 (\$1.98); Group of 4 = 4,929 (\$1.99).
+  - **Q2 (Peak Hours):** Pickups range from 4,104 to 4,267/hr, peaking at Hour 0 (4,267) and Hour 12 (4,260).
+  - **Q3 (High-Value Routes):** All 24 hours exceed \$20.00 avg fare, peaking at Hours 4 & 11 (\$22.23).
+- **Excel Output:** Exported `outputs/taxi_results.txt` and generated `outputs/csc103_taxi_analysis.xlsx` with 7 formatted sheets and embedded Bar & Line charts.
 
----
-
-### Task B — Original Business Hypotheses & Custom Compound Queries (`hive/04_extension_task_b.hql`)
-
-#### Hypothesis 1: Adverse Winter Weather & Peak Shift Revenue Yield
-- **Statement:** *Severe winter weather (`Snow` / `Freezing Rain`) coinciding with peak commuter shifts (`Morning Rush` / `Evening Rush`) yields substantially higher surge-adjusted revenue per trip and concentrates high-value revenue compared to dry off-peak shifts.*
-- **Compound HiveQL Techniques:** Multi-table `INNER JOIN`, CTE (`WITH`), nested `CASE` statements (weather severity + high-value fare flag), `HAVING COUNT(*) >= 500`, and window functions (`RANK() OVER (PARTITION BY weather_severity ORDER BY avg_surge_adj_total DESC)` and `SUM(total_trips) OVER (PARTITION BY weather_severity)`).
-- **Key Findings (`outputs/task_b_hypothesis1_weather_shifts.tsv`):**
-  - **Supported on surge-adjusted revenue:** In every weather severity tier, **Evening Rush ranks #1** and **Morning Rush ranks #2** in surge-adjusted revenue per trip.
-  - **Severe Winter — Evening Rush** averages **\$38.57/trip** (a **+57.7% lift** over **Dry — Midday** at **\$24.46/trip**), followed by **Severe Winter — Morning Rush** at **\$37.57/trip**.
-  - **Nuance:** Base fares remain uniform (\$21.59–\$22.73) across weather conditions because the underlying taxi generator draws trip distances independently of weather; the revenue premium is driven by surge pricing during severe winter rush hours.
-
-#### Hypothesis 2: Weekend vs. Weekday & Passenger Group Tipping Behavior Across Distance Tiers
-- **Statement:** *Weekend riders and multi-passenger groups (`2` or `4` passengers) traveling medium-to-long distances (`>= 5 miles`) exhibit distinct tipping rates and revenue lifts relative to the global dataset baseline compared to solo weekday commuters.*
-- **Compound HiveQL Techniques:** Multi-table `INNER JOIN`, scalar/CTE global benchmark subquery (`global_benchmark`), nested `CASE` classifications (`day_type`, `passenger_segment`, `distance_tier`), `HAVING COUNT(*) >= 200`, and window functions (`DENSE_RANK() OVER (PARTITION BY day_type ORDER BY avg_total_usd DESC)` and `AVG(avg_total_usd) OVER (PARTITION BY day_type)`).
-- **Key Findings (`outputs/task_b_hypothesis2_segments_benchmark.tsv`):**
-  - **Distance tier dominates total revenue and dollar tips:** Long trips (`10+ mi`) average **\$37.29–\$37.38** (+\$13.42 to +\$13.50 above the day-type mean) with **\$3.03–\$3.13** in tips, whereas Short trips (`<5 mi`) average **\$10.39–\$10.79** with **\$0.83–\$0.85** in tips.
-  - **Tipping percentage is invariant across day type and group size:** Across all 18 segments, `avg_tip_pct` stays tightly clustered between **8.68%** and **9.29%** (within ±0.35% of the **9.03%** global baseline), confirming that tipping propensity in this dataset scales proportionally with fare rather than rider group size or weekend timing. The highest relative tip rate occurs in **Weekend | Group (4) | Long (10+ mi)** at **9.29%** (+0.26% above baseline).
+### Independent Extension (Task A & Task B)
+- **Task A (Supplementary Dataset & Multi-Table JOIN):** Generated `nyc_hourly_weather_shifts.csv` (**759 records ≥ 500**), uploaded to HDFS `/user/student/taxi_project/weather_data/`, exposed as external Hive table `nyc_weather_shifts`, and joined via `INNER JOIN` on `DATE_FORMAT(t.pickup_time, 'yyyy-MM-dd HH') = w.date_hour` with **100% match coverage (100,350 / 100,350 trips)**.
+- **Task B (Two Original Hypotheses & Compound HiveQL):**
+  1. **Hypothesis 1 (Winter Weather & Peak Shift Surge Revenue):** Uses CTE, nested `CASE`, `HAVING`, and `RANK()` / `SUM() OVER (PARTITION BY weather_severity)`. **Severe Winter — Evening Rush** averages **\$38.57/trip** (+57.7% over Dry Midday at \$24.46), with Evening Rush #1 and Morning Rush #2 in every weather tier.
+  2. **Hypothesis 2 (Weekend/Group Tipping & Distance Tiers vs. Global Baseline):** Uses global benchmark subquery, nested `CASE`, `HAVING`, and `DENSE_RANK()` / `AVG() OVER (PARTITION BY day_type)`. Long trips (`10+ mi`) average **\$37.29–\$37.38** vs. Short trips (`<5 mi`) at **\$10.39–\$10.79**, while tip % stays tightly clustered near the **9.03%** global baseline (8.68%–9.29%).
 
 ---
 
-## 4. How to Re-Run or Inspect Everything
+## Part B: Exploratory Data Analysis Pipeline with Python
+
+Implemented in both an executed Jupyter Notebook ([notebooks/csc103_eda_pipeline.ipynb](notebooks/csc103_eda_pipeline.ipynb)) and a standalone script ([scripts/run_eda_pipeline.py](scripts/run_eda_pipeline.py)) using **Pandas, NumPy, SciPy, Matplotlib, and Seaborn**:
+
+- **Milestone 1 (Structural Profiling):** Programmatic ingestion into Pandas with `.shape` `(101000, 8)`, `.info()`, `.describe()`, missing-value audit (`500` null `passenger_count`), and monotonic index verification.
+- **Milestone 2 (Automated Data Cleansing):** Zero manual edits; NumPy boolean masking + `pd.to_datetime(..., datetime64[ns])` removes 650 anomalies → `100,350` clean rows with engineered temporal & tip features.
+- **Milestone 3 (Analytical Core Aggregations):** `.groupby()` + `.mean()`/`.count()`/`.sum()`, slice threshold filtering (`avg_fare > 20.0`), and `.sort_values().head(10)` rankings.
+- **Milestone 4 (Presentation Visualizations):** High-DPI Matplotlib & Seaborn charts with titles, axis labels, and legends:
+  - ![Daily Volume & Revenue Timeline](outputs/charts/01_daily_volume_revenue_timeline.png)
+  - ![Passenger Trends Bar Charts](outputs/charts/02_passenger_trends_bar.png)
+  - ![Hourly Pickup & Fare Trends](outputs/charts/03_hourly_pickup_and_fare_trends.png)
+- **Section 3 (Independent Student Extensions — Statistical Validation):**
+  1. **Vendor & Passenger Group Tipping Behavior:** Welch's t-test (Vendor 1 vs. 2 tip %: `t = -0.2650, p = 0.7910`) and One-Way ANOVA across passenger counts (`F = 0.1305, p = 0.8776`) prove tipping propensity is statistically invariant (~9.0% avg tip, ~60% tip incidence).
+     - ![Hypothesis 1 Vendor & Passenger Tips](outputs/charts/04_ext_hypothesis1_vendor_passenger_tips.png)
+  2. **Distance Elasticity & Winter Weather Rush-Shift Surge Premium:** Pearson correlation confirms exact linear fare scaling (`r = 1.0000, p < 1e-300`) and strong tip scaling (`r = 0.4721, p < 1e-300`), while Welch's t-test confirms a highly significant surge-adjusted revenue premium for Severe Winter Rush (`$37.97`) vs. Dry Off-Peak (`$24.92`) (`t = 57.14, p < 1e-300`).
+     - ![Hypothesis 2 Distance & Weather Surge](outputs/charts/05_ext_hypothesis2_weather_distance_trends.png)
+
+---
+
+## How to Run Locally (Conda `ML` + Docker)
+
 ```bash
-cd /Users/rahi/Code/csc103_hadoop_taxi_project
+# 1. Generate primary & supplementary datasets
+conda run -n ML python scripts/generate_taxi_data.py
+conda run -n ML python scripts/generate_weather_shifts.py
 
-# Check running Hadoop/Hive containers
-docker ps --filter "name=csc103"
+# 2. Run Python EDA pipeline & generate Matplotlib/Seaborn charts
+conda run -n ML python scripts/run_eda_pipeline.py
 
-# Open interactive Hive Beeline shell
-docker exec -it csc103-hive /opt/hive/bin/beeline -u jdbc:hive2://localhost:10000 -n hive
+# 3. Start Hadoop HDFS + Apache Hive 4.0.0 in Docker
+docker compose up -d
 
-# Stop containers when finished
+# 4. Stop containers when done
 docker compose down
 ```

@@ -1,0 +1,49 @@
+{
+  "milestone1": {
+    "raw_shape": [
+      101000,
+      8
+    ],
+    "missing_counts": {
+      "vendor_id": 0,
+      "pickup_datetime": 0,
+      "dropoff_datetime": 0,
+      "passenger_count": 500,
+      "trip_distance": 0,
+      "fare_amount": 0,
+      "tip_amount": 0,
+      "total_amount": 0
+    }
+  },
+  "milestone2": {
+    "clean_rows": 100350,
+    "removed_rows": 650,
+    "null_passengers": 500,
+    "zero_distance": 100,
+    "neg_total": 50
+  },
+  "extensions": {
+    "h1_vendor_ttest": {
+      "t": -0.265,
+      "p": 0.791
+    },
+    "h1_passenger_anova": {
+      "F": 0.1305,
+      "p": 0.8776
+    },
+    "h2_distance_fare_pearson": {
+      "r": 1.0,
+      "p": 0.0
+    },
+    "h2_distance_tip_pearson": {
+      "r": 0.4721,
+      "p": 0.0
+    },
+    "h2_surge_ttest": {
+      "severe_winter_rush_mean": 37.97,
+      "dry_offpeak_mean": 24.92,
+      "t": 57.14,
+      "p": 0.0
+    }
+  }
+}
